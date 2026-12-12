@@ -176,3 +176,30 @@ with tab2:
                     st.error("🚨 Hash Mismatch! The file provided to the expert does not match the Day-1 e-Filing upload.")
 
             can_sign = bool(expert_name.strip()) and hash_confirmed
+            can_sign = bool(expert_name.strip()) and hash_confirmed
+            if st.button("✅ Apply Part B Expert DSC e-Signature", disabled=not can_sign):
+                st.session_state.court_ledger[selected_case]["part_b_verified"] = True
+                st.session_state.court_ledger[selected_case]["expert_name"] = expert_name.strip()
+                st.success(f"🎉 Part B DSC e-Signature Recorded by {expert_name.strip()}! Return to Tab 1 to view the completed certificate.")
+    else:
+        st.info("Upload and Part-A sign a file in Tab 1 first so it appears in the Expert Audit Queue.")
+
+with tab3:
+    st.subheader("Point-2 Chain-of-Custody Verification (Trial / Pen-Drive Check)")
+    st.write("Verify whether a file presented in court later matches the exact SHA-256 hash locked on Day 1.")
+    verify_case = st.text_input("Enter Case / CNR Number to Verify", value="NCLT/ND/IB/2026/0412")
+    verify_file = st.file_uploader("Upload Courtroom / Pen-Drive Copy to Re-Match", key="verify_uploader")
+
+    if verify_file is not None:
+        if verify_case in st.session_state.court_ledger:
+            original = st.session_state.court_ledger[verify_case]
+            new_hash = hashlib.sha256(verify_file.getvalue()).hexdigest()
+            st.write(f"**Day-1 Locked Hash (`H1`):** `{original['hash']}`")
+            st.write(f"**Current File Hash (`H2`):** `{new_hash}`")
+
+            if original["hash"] == new_hash:
+                st.success("✅ EXACT MATCH (`H1 == H2`): 0% Post-Filing Alteration. Chain of Custody Intact!")
+            else:
+                st.error("🚨 HASH MISMATCH (`H1 ≠ H2`): File has been modified or swapped since Day-1 upload!")
+        else:
+            st.warning("No Day-1 record found for this Case Number. Upload the original in Tab 1 first.")
